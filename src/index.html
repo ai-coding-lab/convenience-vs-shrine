@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390">
+<title>コンビニ vs 神社</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#050505;
+  display:flex;justify-content:center;align-items:center;
+  min-height:100vh;
+  font-family:'Helvetica Neue',Arial,sans-serif;
+  overflow:hidden;
+}
+#frame{
+  width:390px;height:844px;
+  background:#000;
+  position:relative;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+
+/* ── HEADER ── */
+#header{
+  flex-shrink:0;height:54px;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  opacity:0;animation:fadeDown .7s ease .1s forwards;
+}
+#battle-title{font-size:23px;font-weight:900;letter-spacing:3px;color:#fff;text-shadow:0 0 10px rgba(255,255,255,.3);}
+.ci{color:#00BFFF;text-shadow:0 0 8px #00BFFF,0 0 18px #00BFFFaa;}
+.si{color:#FF4444;text-shadow:0 0 8px #FF4444,0 0 18px #FF4444aa;}
+#subtitle{margin-top:2px;font-size:10px;color:#555;letter-spacing:3px;text-transform:uppercase;}
+
+/* ── MAP ── */
+#map-wrap{
+  flex-shrink:0;width:390px;height:320px;
+  position:relative;background:#030303;
+}
+#map-svg{width:390px;height:320px;display:block;}
+
+/* ── TICKER ── */
+#ticker{
+  flex-shrink:0;height:48px;
+  display:flex;flex-direction:column;
+  justify-content:center;
+  padding:0 16px;
+  background:#060606;
+  border-top:1px solid #151515;
+  border-bottom:1px solid #151515;
+  opacity:0;transition:opacity .4s;
+}
+#ticker.show{opacity:1;}
+#ticker-name{
+  font-size:16px;font-weight:700;color:#ddd;
+  letter-spacing:1px;line-height:1.1;
+  margin-bottom:3px;
+}
+#ticker-counts{
+  display:flex;gap:20px;
+  font-size:13px;font-family:'Courier New',monospace;
+}
+#ticker-conv{color:#00BFFF;}
+#ticker-shrine{color:#FF4444;}
+
+/* ── BARS ── */
+#bars{
+  flex-shrink:0;
+  padding:7px 14px 5px;
+  display:flex;flex-direction:column;gap:5px;
+  opacity:0;animation:fadeIn .5s ease .8s forwards;
+}
+.bar-row{
+  display:flex;align-items:center;gap:8px;
+  height:52px;padding:0 10px;
+  border-radius:7px;position:relative;
+}
+.bar-row.conv{
+  background:linear-gradient(135deg,#00111a,#000a12);
+  border:1px solid #00BFFF18;
+}
+.bar-row.shrine{
+  background:linear-gradient(135deg,#140000,#0c0000);
+  border:1px solid #FF444418;
+}
+.bar-row.conv.locked{border-color:#00BFFF55;}
+.bar-row.shrine.win-glow{
+  border-color:#FF4444bb;
+  box-shadow:0 0 16px #FF444438,inset 0 0 16px #FF444415;
+}
+/* CSS icons — guaranteed visible */
+.bar-icon{
+  flex-shrink:0;width:26px;height:26px;
+  border-radius:5px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:900;color:#fff;letter-spacing:0;
+}
+.bar-icon.conv-ic{background:#003f5c;box-shadow:0 0 6px #00BFFF66;font-size:17px;}
+.bar-icon.shrine-ic{
+  background:#5c0000;box-shadow:0 0 6px #FF444466;
+  font-size:13px;letter-spacing:-1px;
+}
+.bar-label{font-size:11px;color:#666;letter-spacing:1px;flex-shrink:0;width:46px;}
+.bar-track{flex:1;height:7px;background:#0f0f0f;border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;width:0%;transition:width .18s ease;}
+.bar-fill.conv{
+  background:linear-gradient(90deg,#004466,#00BFFF);
+  box-shadow:0 0 6px #00BFFF99;
+}
+.bar-fill.shrine{
+  background:linear-gradient(90deg,#550000,#FF4444);
+  box-shadow:0 0 6px #FF444499;
+}
+.bar-count{
+  flex-shrink:0;min-width:78px;text-align:right;
+  font-size:19px;font-weight:900;
+  font-family:'Courier New',monospace;
+}
+.bar-count.conv{color:#00BFFF;text-shadow:0 0 7px #00BFFF;}
+.bar-count.shrine{color:#FF4444;text-shadow:0 0 7px #FF4444;}
+.bar-row.conv.locked::after{
+  content:'FINAL';
+  position:absolute;top:4px;right:8px;
+  font-size:8px;color:#00BFFF77;letter-spacing:2px;
+}
+
+/* ── BANNER ── */
+#banner{
+  flex-shrink:0;height:38px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:19px;font-weight:900;letter-spacing:5px;
+  color:#FF4444;text-shadow:0 0 10px #FF4444,0 0 24px #FF4444;
+  opacity:0;transition:opacity .3s;
+}
+#banner.show{opacity:1;}
+#banner.win{
+  font-size:23px;letter-spacing:6px;
+  color:#FFD700;text-shadow:0 0 12px #FFD700,0 0 28px #FFD70077;
+  animation:pulse 1.4s ease infinite;
+}
+
+/* ── RANKING ── */
+#ranking{
+  flex:1;padding:5px 14px 6px;
+  opacity:0;transform:translateY(14px);
+  transition:opacity .7s,transform .7s;
+  overflow:hidden;
+}
+#ranking.show{opacity:1;transform:translateY(0);}
+#ranking-title{
+  font-size:10px;color:#505050;letter-spacing:3px;text-transform:uppercase;
+  padding-bottom:4px;margin-bottom:3px;
+  border-bottom:1px solid #151515;
+}
+.rank-row{
+  display:flex;align-items:center;gap:8px;height:30px;
+  opacity:0;transform:translateX(-14px);
+  transition:opacity .4s,transform .4s;
+}
+.rank-row.show{opacity:1;transform:translateX(0);}
+.rank-medal{flex-shrink:0;font-size:13px;width:18px;text-align:center;}
+.rank-name{flex-shrink:0;font-size:13px;color:#ccc;width:46px;}
+.rank-bar-track{flex:1;height:5px;background:#0f0f0f;border-radius:3px;overflow:hidden;}
+.rank-bar-fill{
+  height:100%;border-radius:3px;width:0%;
+  background:linear-gradient(90deg,#550000,#FF4444);
+  box-shadow:0 0 4px #FF444455;
+  transition:width 1s ease;
+}
+.rank-value{
+  flex-shrink:0;width:66px;text-align:right;
+  font-size:11px;color:#FF6655;
+  font-family:'Courier New',monospace;
+}
+
+/* ── FLASH ── */
+#flash{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:20;}
+
+/* ── SAKURA CANVAS ── */
+#sakura{position:absolute;top:0;left:0;pointer-events:none;z-index:25;}
+
+/* ── KEYFRAMES ── */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-14px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{to{opacity:1;}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.65;}}
+</style>
+</head>
+<body>
+<div id="frame">
+
+  <div id="header">
+    <div id="battle-title">
+      <span class="ci">🏪</span>
+      <span style="color:#2a2a2a;margin:0 5px;font-size:16px">VS</span>
+      <span class="si">⛩</span>
+      <span style="color:#555;font-size:13px;margin-left:8px;letter-spacing:3px">BATTLE</span>
+    </div>
+    <div id="subtitle">コンビニ vs 神社 &nbsp;·&nbsp; 全国47都道府県</div>
+  </div>
+
+  <div id="map-wrap">
+    <svg id="map-svg"></svg>
+  </div>
+
+  <!-- per-prefecture ticker -->
+  <div id="ticker">
+    <div id="ticker-name">準備中...</div>
+    <div id="ticker-counts">
+      <span id="ticker-conv">🏪 ―</span>
+      <span id="ticker-shrine" style="color:#FF4444">神社 ―</span>
+    </div>
+  </div>
+
+  <div id="bars">
+    <div class="bar-row conv" id="conv-row">
+      <span class="bar-icon conv-ic">🏪</span>
+      <span class="bar-label">コンビニ</span>
+      <div class="bar-track"><div class="bar-fill conv" id="conv-bar"></div></div>
+      <span class="bar-count conv" id="conv-count">0</span>
+    </div>
+    <div class="bar-row shrine" id="shrine-row">
+      <span class="bar-icon shrine-ic">神社</span>
+      <span class="bar-label">神社</span>
+      <div class="bar-track"><div class="bar-fill shrine" id="shrine-bar"></div></div>
+      <span class="bar-count shrine" id="shrine-count">0</span>
+    </div>
+  </div>
+
+  <div id="banner">⛩ OVERTAKE !</div>
+
+  <div id="ranking">
+    <div id="ranking-title">⛩ 神社 の多い都道府県（10万人あたり）</div>
+    <div id="rank-list"></div>
+  </div>
+
+  <div id="flash"></div>
+  <canvas id="sakura" width="390" height="844"></canvas>
+</div>
+
+<script>
+const CONV_TOTAL   = 57109;
+const SHRINE_TOTAL = 81067;
+const BAR_MAX      = SHRINE_TOTAL;
+const MAP_W = 390, MAP_H = 320;
+const PREF_INTERVAL = 230; // ms per prefecture
+const T_START = 1.4;       // seconds before reveal begins
+
+let geojson = null, prefData = null;
+let projection = null, pathGen = null;
+let startTime = null;
+
+let sortedPrefs = [];
+let revealedCount = 0;
+let cumConv = 0, cumShrine = 0;
+let overtakeDone = false, winDone = false, rankingShown = false;
+
+// ── Sakura ──
+let sakuraCtx = null;
+let sakuraActive = false;
+let sakuraStart = 0;
+const petals = [];
+const PETAL_COLORS = ['#FF3344','#FF5566','#FF7788','#FF4455','#FF2233','#FF6677'];
+
+function initSakura(ts) {
+  sakuraActive = true;
+  sakuraStart = ts;
+  for (let i = 0; i < 100; i++) {
+    petals.push({
+      x:   Math.random() * 390,
+      y:  -Math.random() * 500,        // staggered above screen
+      vx:  (Math.random() - 0.5) * 1.4,
+      vy:  2.0 + Math.random() * 2.4,
+      rot: Math.random() * Math.PI * 2,
+      rs:  (Math.random() - 0.5) * 0.09,
+      w:   6 + Math.random() * 8,
+      h:   3 + Math.random() * 4,
+      col: PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)],
+      al:  0.65 + Math.random() * 0.35,
+      sw:  Math.random() * Math.PI * 2,
+    });
+  }
+}
+
+function drawSakura(ts) {
+  if (!sakuraActive || !sakuraCtx) return;
+  const age = ts - sakuraStart;
+
+  // Fade out over 2s starting at 5s
+  let fade = 1;
+  if (age > 5000) {
+    fade = Math.max(0, 1 - (age - 5000) / 2000);
+    if (fade <= 0) {
+      sakuraActive = false;
+      sakuraCtx.clearRect(0, 0, 390, 844);
+      return;
+    }
+  }
+
+  sakuraCtx.clearRect(0, 0, 390, 844);
+
+  petals.forEach(p => {
+    p.y  += p.vy;
+    p.x  += p.vx + Math.sin(p.sw) * 0.55;
+    p.sw += 0.022;
+    p.rot += p.rs;
+    if (p.y > 860) p.y = -15;
+
+    sakuraCtx.save();
+    sakuraCtx.globalAlpha = p.al * fade;
+    sakuraCtx.translate(p.x, p.y);
+    sakuraCtx.rotate(p.rot);
+    sakuraCtx.beginPath();
+    sakuraCtx.ellipse(0, 0, p.w, p.h, 0, 0, Math.PI * 2);
+    sakuraCtx.fillStyle = p.col;
+    sakuraCtx.shadowBlur = 5;
+    sakuraCtx.shadowColor = p.col;
+    sakuraCtx.fill();
+    sakuraCtx.restore();
+  });
+}
+
+// ── Load ──
+Promise.all([
+  fetch('data/japan-simple.geojson').then(r => r.json()),
+  fetch('data/prefectures.json').then(r => r.json()),
+]).then(([gj, pd]) => {
+  geojson  = gj;
+  prefData = pd;
+  sortedPrefs = [...pd].sort((a, b) => a.id - b.id);
+  buildMap();
+  buildRanking();
+  sakuraCtx = document.getElementById('sakura').getContext('2d');
+  startTime = performance.now();
+  requestAnimationFrame(loop);
+});
+
+// ── Map ──
+function buildMap() {
+  const svg = d3.select('#map-svg');
+  projection = d3.geoMercator().fitSize([MAP_W, MAP_H], geojson);
+  pathGen    = d3.geoPath().projection(projection);
+  svg.selectAll('path')
+    .data(geojson.features)
+    .enter().append('path')
+    .attr('id',   d => `pref-${d.properties.id}`)
+    .attr('d',    pathGen)
+    .attr('fill', '#0a0a0a')
+    .attr('stroke', '#1a1a1a')
+    .attr('stroke-width', 0.5);
+}
+
+function revealPref(p) {
+  const el = document.getElementById(`pref-${p.id}`);
+  if (!el) return;
+  const ratio = p.shrines / p.convenience;
+  let fill;
+  if (ratio >= 1) {
+    fill = d3.interpolateRgb('#280000', '#bb0000')(Math.min(1, (ratio - 1) / 4.5));
+  } else {
+    fill = d3.interpolateRgb('#001828', '#0055bb')(Math.min(1, (1 / ratio - 1) / 2.5));
+  }
+  const bright = ratio >= 1 ? '#ff7755' : '#55ddff';
+  el.setAttribute('fill', bright);
+  el.style.transition = 'fill 0s';
+  setTimeout(() => {
+    el.style.transition = 'fill 0.5s ease';
+    el.setAttribute('fill', fill);
+    el.setAttribute('stroke', '#222');
+  }, 80);
+}
+
+// ── Bars ──
+function updateBars() {
+  document.getElementById('conv-count').textContent   = cumConv.toLocaleString('ja-JP');
+  document.getElementById('shrine-count').textContent = cumShrine.toLocaleString('ja-JP');
+  document.getElementById('conv-bar').style.width   = (cumConv   / BAR_MAX * 100) + '%';
+  document.getElementById('shrine-bar').style.width = (cumShrine / BAR_MAX * 100) + '%';
+}
+
+// ── Ranking ──
+function buildRanking() {
+  const medals = ['🥇','🥈','🥉'];
+  const ranked = prefData
+    .map(p => ({ name: p.name, rate: p.shrines / p.population * 100000 }))
+    .sort((a, b) => b.rate - a.rate).slice(0, 3);
+  const maxRate = ranked[0].rate;
+  const list = document.getElementById('rank-list');
+  ranked.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'rank-row'; row.id = `rank-${i}`;
+    row.innerHTML = `
+      <span class="rank-medal">${medals[i]||''}</span>
+      <span class="rank-name">${p.name}</span>
+      <div class="rank-bar-track"><div class="rank-bar-fill" id="rbar-${i}"></div></div>
+      <span class="rank-value">${p.rate.toFixed(0)}社/10万人</span>`;
+    list.appendChild(row);
+  });
+  window._rankRates = ranked.map(p => p.rate);
+  window._rankMax   = maxRate;
+}
+
+function showRanking() {
+  if (rankingShown) return;
+  rankingShown = true;
+  document.getElementById('ranking').classList.add('show');
+  window._rankRates.forEach((rate, i) => {
+    setTimeout(() => {
+      document.getElementById(`rank-${i}`)?.classList.add('show');
+      setTimeout(() => {
+        const b = document.getElementById(`rbar-${i}`);
+        if (b) b.style.width = (rate / window._rankMax * 100) + '%';
+      }, 250);
+    }, i * 160);
+  });
+}
+
+// ── Flash ──
+function flash(color = '#ffffff') {
+  const el = document.getElementById('flash');
+  el.style.background = color;
+  el.style.transition = 'opacity 0s';
+  el.style.opacity = '0.4';
+  setTimeout(() => {
+    el.style.transition = 'opacity 0.5s ease';
+    el.style.opacity = '0';
+  }, 75);
+}
+
+// ── Main loop ──
+function loop(ts) {
+  if (!startTime) { requestAnimationFrame(loop); return; }
+  const t = (ts - startTime) / 1000;
+
+  if (t >= T_START) {
+    document.getElementById('ticker').classList.add('show');
+
+    const targetCount = Math.min(
+      sortedPrefs.length,
+      Math.floor((t - T_START) / (PREF_INTERVAL / 1000)) + 1
+    );
+
+    while (revealedCount < targetCount) {
+      const p = sortedPrefs[revealedCount];
+      cumConv   += p.convenience;
+      cumShrine += p.shrines;
+      revealPref(p);
+
+      // Ticker
+      document.getElementById('ticker-name').textContent = p.name;
+      document.getElementById('ticker-conv').textContent =
+        `🏪 +${p.convenience.toLocaleString('ja-JP')}軒`;
+      document.getElementById('ticker-shrine').textContent =
+        `神社 +${p.shrines.toLocaleString('ja-JP')}社`;
+
+      // Overtake
+      if (!overtakeDone && cumShrine > cumConv) {
+        overtakeDone = true;
+        document.getElementById('banner').classList.add('show');
+        document.getElementById('shrine-row').style.borderColor = '#FF444488';
+      }
+
+      // Win (last prefecture)
+      if (revealedCount === sortedPrefs.length - 1 && !winDone) {
+        winDone = true;
+        flash('#FF3333');
+        setTimeout(() => flash('#FF3333'), 200);
+        setTimeout(() => flash('#FF3333'), 430);
+        setTimeout(() => initSakura(performance.now()), 100);
+        const b = document.getElementById('banner');
+        b.textContent = '⛩  神社  WIN !';
+        b.classList.add('win');
+        document.getElementById('conv-row').classList.add('locked');
+        document.getElementById('shrine-row').classList.add('win-glow');
+        setTimeout(showRanking, 1400);
+      }
+
+      revealedCount++;
+      updateBars();
+    }
+  }
+
+  drawSakura(ts);
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390">
+<title>コンビニ vs 神社 - Summary</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:linear-gradient(-45deg,#0a0015,#000818,#001505,#0a0015);
+  background-size:400% 400%;
+  animation:gradientMove 8s ease infinite;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  font-family:'Helvetica Neue',Arial,'Noto Sans JP',sans-serif;
+  overflow:hidden;
+}
+@keyframes gradientMove{
+  0%,100%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+}
+#frame{
+  width:390px;
+  height:844px;
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:30px 20px;
+  gap:26px;
+}
+
+/* TITLE */
+#title{
+  text-align:center;
+  opacity:1;
+}
+#title h1{
+  font-size:36px;
+  font-weight:900;
+  color:#fff;
+  letter-spacing:3px;
+  text-shadow:0 0 12px #fff,0 0 30px rgba(255,255,255,0.3);
+  line-height:1.35;
+}
+#title h1 .conv{color:#00BFFF;text-shadow:0 0 10px #00BFFF,0 0 25px #00BFFF;}
+#title h1 .shrine{color:#FF4444;text-shadow:0 0 10px #FF4444,0 0 25px #FF4444;}
+
+/* DIAGRAM */
+#diagram{
+  width:100%;
+  opacity:0;
+  transform:translateY(20px);
+  animation:fadeSlide 0.6s ease 1.0s forwards;
+}
+.diag-svg{display:block;margin:0 auto;}
+
+/* DESCRIPTION */
+#desc{
+  text-align:center;
+  opacity:0;
+  transform:translateY(16px);
+  animation:fadeSlide 0.6s ease 1.0s forwards;
+}
+#desc p{
+  font-size:17px;
+  color:#bbb;
+  line-height:1.65;
+  letter-spacing:0.5px;
+}
+#desc p strong{color:#FF4444;text-shadow:0 0 6px #FF4444;}
+
+/* PROMPT BOX */
+#prompt-box{
+  width:100%;
+  border:1px solid #333;
+  border-radius:10px;
+  background:rgba(255,255,255,0.03);
+  padding:18px 20px;
+  opacity:0;
+  animation:fadeIn 0.5s ease 2.0s forwards;
+}
+#prompt-box .box-title{
+  font-size:11px;
+  color:#666;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  margin-bottom:12px;
+  padding-bottom:7px;
+  border-bottom:1px solid #222;
+}
+.prompt-item{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  margin-bottom:10px;
+  overflow:hidden;
+}
+.prompt-item:last-child{margin-bottom:0;}
+.prompt-bullet{
+  color:#FF4444;
+  font-size:17px;
+  flex-shrink:0;
+  margin-top:1px;
+}
+.prompt-text{
+  font-size:15px;
+  color:#ccc;
+  line-height:1.5;
+  overflow:hidden;
+  white-space:nowrap;
+  width:0;
+  border-right:1.5px solid #FF4444;
+}
+.prompt-text.type1{animation:typing 0.9s steps(30,end) 3.0s forwards;}
+.prompt-text.type2{animation:typing 0.9s steps(30,end) 4.0s forwards;}
+.prompt-text.type3{animation:typing 0.9s steps(30,end) 5.0s forwards;}
+.prompt-text.done{border-right:none;}
+
+/* SOURCE */
+#source{
+  font-size:12px;
+  color:#444;
+  text-align:center;
+  opacity:0;
+  animation:fadeIn 0.5s ease 5.0s forwards;
+  line-height:1.6;
+}
+
+/* PARTICLES */
+.particle{
+  position:absolute;
+  border-radius:50%;
+  pointer-events:none;
+  animation:float linear infinite;
+}
+@keyframes float{
+  0%{transform:translateY(0) rotate(0deg);opacity:0.6;}
+  100%{transform:translateY(-844px) rotate(360deg);opacity:0;}
+}
+
+@keyframes fadeSlide{
+  to{opacity:1;transform:translateY(0);}
+}
+@keyframes fadeIn{
+  to{opacity:1;}
+}
+@keyframes typing{
+  from{width:0}
+  to{width:100%}
+}
+</style>
+</head>
+<body>
+<div id="frame">
+
+  <!-- FLOATING PARTICLES -->
+  <div id="particles"></div>
+
+  <!-- TITLE -->
+  <div id="title">
+    <h1>
+      <span class="conv">🏪 コンビニ</span><br>
+      <span style="color:#555;font-size:26px;letter-spacing:2px">vs</span><br>
+      <span class="shrine">⛩ 神社</span>
+    </h1>
+  </div>
+
+  <!-- DIAGRAM -->
+  <div id="diagram">
+    <svg class="diag-svg" width="350" height="130" viewBox="0 0 350 130">
+      <!-- Conv bar -->
+      <text x="10" y="24" fill="#00BFFF" font-size="16" font-weight="bold">🏪 コンビニ</text>
+      <rect x="10" y="34" width="0" height="24" rx="5" fill="#005580">
+        <animate attributeName="width" from="0" to="290" dur="1.5s" begin="1.2s" fill="freeze" calcMode="spline" keySplines="0.4 0 0.2 1"/>
+      </rect>
+      <rect x="10" y="34" width="0" height="24" rx="5" fill="url(#convGrad)">
+        <animate attributeName="width" from="0" to="290" dur="1.5s" begin="1.2s" fill="freeze" calcMode="spline" keySplines="0.4 0 0.2 1"/>
+      </rect>
+      <text x="308" y="51" fill="#00BFFF88" font-size="15" font-weight="bold" opacity="0">
+        ???
+        <animate attributeName="opacity" from="0" to="1" dur="0.3s" begin="2.5s" fill="freeze"/>
+      </text>
+
+      <!-- Shrine bar -->
+      <text x="10" y="86" fill="#FF4444" font-size="16" font-weight="bold">神社</text>
+      <rect x="10" y="96" width="0" height="24" rx="5" fill="#660000">
+        <animate attributeName="width" from="0" to="290" dur="1.5s" begin="1.5s" fill="freeze" calcMode="spline" keySplines="0.4 0 0.2 1"/>
+      </rect>
+      <rect x="10" y="96" width="0" height="24" rx="5" fill="url(#shrineGrad)">
+        <animate attributeName="width" from="0" to="290" dur="1.5s" begin="1.5s" fill="freeze" calcMode="spline" keySplines="0.4 0 0.2 1"/>
+      </rect>
+      <text x="308" y="113" fill="#FF444488" font-size="15" font-weight="bold" opacity="0">
+        ???
+        <animate attributeName="opacity" from="0" to="1" dur="0.3s" begin="3.0s" fill="freeze"/>
+      </text>
+
+      <defs>
+        <linearGradient id="convGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#005580"/>
+          <stop offset="100%" stop-color="#00BFFF"/>
+        </linearGradient>
+        <linearGradient id="shrineGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#660000"/>
+          <stop offset="100%" stop-color="#FF4444"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- DESCRIPTION -->
+  <div id="desc">
+    <p>日本全国の<strong>コンビニ vs 神社</strong>を都道府県別に比較。<br>
+    果たして多いのはどっち？</p>
+  </div>
+
+  <!-- PROMPT BOX -->
+  <div id="prompt-box">
+    <div class="box-title">Prompt (要約)</div>
+    <div class="prompt-item">
+      <span class="prompt-bullet">›</span>
+      <span class="prompt-text type1">都道府県別コンビニ vs 神社の数を比較</span>
+    </div>
+    <div class="prompt-item">
+      <span class="prompt-bullet">›</span>
+      <span class="prompt-text type2">北海道から順に色塗り＋逆転演出</span>
+    </div>
+    <div class="prompt-item">
+      <span class="prompt-bullet">›</span>
+      <span class="prompt-text type3">D3.js 日本地図で都道府県を可視化</span>
+    </div>
+  </div>
+
+  <!-- SOURCE -->
+  <div id="source">
+    Data: 文化庁 宗教統計調査 / 経済産業省 商業動態統計
+  </div>
+
+</div>
+<script>
+// Generate floating particles
+const container = document.getElementById('particles');
+const colors = ['#00BFFF', '#FF4444', '#ffffff'];
+for (let i = 0; i < 25; i++) {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  const size = 2 + Math.random() * 4;
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  p.style.cssText = `
+    width:${size}px;height:${size}px;
+    background:${color};
+    left:${Math.random()*390}px;
+    bottom:-10px;
+    opacity:${0.3+Math.random()*0.4};
+    animation-duration:${8+Math.random()*12}s;
+    animation-delay:${Math.random()*8}s;
+    box-shadow:0 0 ${size*2}px ${color};
+  `;
+  container.appendChild(p);
+}
+// Remove cursor from typed items after animation
+setTimeout(() => {
+  document.querySelectorAll('.prompt-text').forEach(el => el.classList.add('done'));
+}, 6500);
+</script>
+</body>
+</html>
